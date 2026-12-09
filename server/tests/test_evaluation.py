@@ -44,3 +44,13 @@ def test_wrong_video_is_not_a_timestamp_sample_and_aggregate_denominators_are_cl
     assert summary["timestamp_samples"] == 1
     assert summary["mean_start_error_seconds"] == 2
     assert summary["false_match_rate"] == 1
+
+
+def test_unsupported_count_flags_moments_outside_every_label():
+    from prism.evaluate import Interval, unsupported_count
+
+    gold = [Interval("css", 73, 96)]
+    results = [Interval("css", 90, 100), Interval("css", 10, 20), Interval("ajax", 73, 96)]
+    assert unsupported_count(results, gold) == 2
+    assert unsupported_count(results, []) == 3
+    assert unsupported_count([], gold) == 0

@@ -3,7 +3,8 @@
 The first section preserves the local, real-model **transcript-only** baseline
 from Prism's first vertical slice. Later sections measure combined retrieval
 and image/clip queries. Manual collections and evidence inspection are available
-but have not been measured here; the research agent remains future work.
+but have not been measured here. The research-agent comparison is at the end;
+its agent results are not measured yet.
 Raw run output stays in ignored `data/eval/`.
 
 ## Corpus and method
@@ -220,3 +221,67 @@ uv run python ../eval/frame_clip.py held_out --api-origin http://127.0.0.1:8000
 ```
 
 The script saves raw results under ignored `data/eval/` and deletes generated query files after each run. The current held-out examples have been inspected and need replacement before further tuning.
+
+## Research agent comparison (2026-12-08)
+
+[eval/agent-queries.json](agent-queries.json) holds eight new questions, four
+development and four held-out. Each split has three answerable questions and
+one unanswerable question. They were labeled from source captions and a
+contact sheet before any agent run. Every system searches the same videos for
+each question: transcript-only, visual-only, and combined search return their
+top five results, and the agent returns its validated draft (at most five
+moments).
+
+**Agent results are not measured yet.** No Anthropic credentials were
+available on the measurement machine, so the agent row below is empty. Do not
+read a result into it. The search modes were measured on an Apple M2 with
+16 GB RAM, with the models already loaded, one request per question.
+
+| Development (3 answerable, 1 unanswerable) | Transcript | Visual | Combined | Agent |
+| --- | ---: | ---: | ---: | ---: |
+| Answer in returned results | 3/3 | 0/3 | 3/3 | not run |
+| Returned moments matching no label | 12/15 | 15/15 | 12/15 | not run |
+| Returned something for the unanswerable question | 1/1 | 1/1 | 1/1 | not run |
+| Mean start error, first same-video result | 10.8 s | 380.9 s | 10.8 s | not run |
+| Mean interval overlap (IoU), first same-video result | 0.491 | 0.000 | 0.491 | not run |
+| Median latency | 30 ms | 46 ms | 58 ms | not run |
+
+| Held-out (3 answerable, 1 unanswerable) | Transcript | Visual | Combined | Agent |
+| --- | ---: | ---: | ---: | ---: |
+| Answer in returned results | 2/3 | 1/3 | 2/3 | not run |
+| Returned moments matching no label | 8/10 | 6/10 | 8/10 | not run |
+| Returned something for the unanswerable question | 0/1 | 0/1 | 0/1 | not run |
+| Mean start error, first same-video result | 45.3 s (2) | 37.4 s (2) | 45.3 s (2) | not run |
+| Mean interval overlap (IoU), first same-video result | 0.234 (2) | 0.007 (2) | 0.234 (2) | not run |
+| Median latency | 17 ms | 46 ms | 51 ms | not run |
+
+What the search-only rows show:
+
+- Transcript and combined search found the spoken answers but padded them with
+  unrelated moments: most returned moments match no labeled answer. That is
+  the gap the agent's inspect-then-cite step is meant to close.
+- No search mode found the held-out visual question ("blue send button beside
+  the message box", silent demo, 0–8 s). Visual search returned nothing above
+  its cutoff, and the video has no transcript.
+- These are eight questions over five videos, so each answer moves a rate by a
+  third. They show behavior on these cases only, not general accuracy.
+
+The held-out search results above were viewed after the agent code was
+written. The agent's prompt, limits, and validation have not been changed
+since, and must not be tuned against held-out cases.
+
+### Reproduce
+
+Start PostgreSQL, the API, and the worker. For agent runs, start the worker
+with Anthropic credentials (`ANTHROPIC_API_KEY`, or a profile from
+`ant auth login`). Then run these from `server/`:
+
+```bash
+uv run python ../eval/agent.py development --skip-agent   # search modes only
+uv run python ../eval/agent.py development                # search modes + agent
+uv run python ../eval/agent.py held_out
+```
+
+Reports go to `data/eval/agent-<split>-*.json` and include each run's status,
+draft, steps, token usage, and estimated cost. Failed or cancelled agent runs
+are counted in `status_counts` and are not scored as answers.

@@ -111,3 +111,10 @@ def summarize(scores: list[CaseScore]) -> dict[str, int | float | None]:
             else None
         ),
     }
+
+
+def unsupported_count(results: list[Interval], relevant: list[Interval]) -> int:
+    """Count returned moments in the first five that overlap no labeled answer."""
+    return sum(
+        not any(_intersection(result, gold) > 0 for gold in relevant) for result in results[:5]
+    )

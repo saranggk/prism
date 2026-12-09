@@ -349,6 +349,11 @@ def test_failed_cancelled_and_credentialless_runs_create_no_collection(api, tuto
             {"video_id": str(tutorial), "start_seconds": 1, "end_seconds": 2}]})
     assert saved.status_code == 409
 
+    unconfigured = start()
+    no_key = TypeError("Could not resolve authentication method. Expected one of api_key")
+    execute_run(UUID(unconfigured), client=ScriptedClient(no_key))
+    assert "ANTHROPIC_API_KEY" in client_api.get(f"/research-runs/{unconfigured}").json()["error"]
+
     stranded = start()
     with psycopg.connect(DB_URL) as db:
         db.execute("UPDATE research_runs SET status = 'running' WHERE id = %s", (stranded,))

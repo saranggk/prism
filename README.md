@@ -4,7 +4,7 @@ Find the moment you need in a video library.
 
 Prism is a local-first video research project. Upload a short tutorial or product demo, prepare timestamped transcripts and representative frames, then search and play a matching moment.
 
-**Status:** the local upload → process → combined search → timestamp playback slice works. Image and short clip queries can find visually similar sampled frames in ready videos. You can save, edit, and order timestamp ranges in manual collections, then inspect nearby source transcript segments and sampled frames. Matches remain provisional; the research agent is not built yet. [Real-media evaluation](eval/RESULTS.md) reports measured successes and misses.
+**Status:** the local upload → process → combined search → timestamp playback slice works. Image and short clip queries can find visually similar sampled frames in ready videos. You can save, edit, and order timestamp ranges in manual collections, then inspect nearby source transcript segments and sampled frames. A research agent can search chosen videos, inspect the original transcript and frames, and draft up to five sourced moments for you to edit and save. It has passed tests with a scripted model; real-model runs and its evaluation are still pending. Matches remain provisional. [Real-media evaluation](eval/RESULTS.md) reports measured successes and misses.
 
 ## Stack
 
@@ -14,6 +14,7 @@ Prism is a local-first video research project. Upload a short tutorial or produc
 - **PgQueuer:** durable background jobs in the same database.
 - **FFmpeg:** media validation and frame extraction.
 - **faster-whisper + MiniLM + CLIP:** pinned local transcription, transcript embeddings, and frame/text embeddings.
+- **Claude Sonnet 5.5 (Anthropic API):** the research agent. It is the only part that sends content off the machine.
 
 PostgreSQL runs in Docker; the application runs directly on your machine. Videos and generated files stay in an ignored local data directory.
 
@@ -65,7 +66,11 @@ Run `uv run ruff check .` from `server/`, and `npm run lint`, `npm run typecheck
 
 The current local slice supports short English MP4 tutorials and demos, text and image/clip queries across a library or selected videos, title matches, timestamped playback, manually assembled collections of editable video ranges, and on-demand inspection of original transcript segments and registered frames near a chosen time. Library frames are sampled about every five seconds, so brief visual actions can be missed. A visually similar frame does not verify UI text, an action, or the order of events in a clip. A nearby preview provides context unless the result explicitly labels it as a frame match.
 
-Later milestones add an agent that assembles sourced collections. A hosted demo follows a working local version.
+The research agent answers a question about the videos you select. Each run is limited to 4 searches, 8 inspections, 12 model turns, and 4 minutes. A moment enters the draft only if it cites transcript segments or frames the agent inspected inside that range; otherwise Prism reports that the evidence is insufficient. Nothing is saved until you save the draft as a collection.
+
+To use it, give the worker Anthropic credentials before starting it (`ant auth login`, or set `ANTHROPIC_API_KEY`). The agent sends your question, nearby transcript text, and up to three sampled frames per inspection to Anthropic; it never sends whole videos. `PRISM_AGENT_MODEL` and `PRISM_AGENT_EFFORT` override the default model (`claude-sonnet-5-5`) and effort (`medium`). Runs show token use and an estimated cost.
+
+A hosted demo follows a working local version.
 
 ## Evaluation
 

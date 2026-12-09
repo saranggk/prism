@@ -22,7 +22,10 @@ from prism.research_agent import Cancelled, ResearchAgent, RunFailed, load_scope
 logger = logging.getLogger(__name__)
 router = APIRouter()
 ENTRYPOINT = "research_run"
-TERMINAL = ("completed", "insufficient_evidence", "failed", "cancelled")
+MISSING_CREDENTIALS = (
+    "The worker has no valid Anthropic credentials. Set ANTHROPIC_API_KEY (or run "
+    "`ant auth login`) for the worker, restart it, and start a new run."
+)
 
 
 class NewRun(BaseModel):
@@ -280,10 +283,7 @@ def execute_run(run_id: UUID, client: Any = None) -> None:
     except RunFailed as exc:
         _finish(run_id, "failed", started=started, error=str(exc))
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError):
-        _finish(run_id, "failed", started=started, error=(
-            "The worker has no valid Anthropic credentials. Set ANTHROPIC_API_KEY for the "
-            "worker, restart it, and start a new run."
-        ))
+        _finish(run_id, "failed", started=started, error=MISSING_CREDENTIALS)
     except anthropic.APIStatusError as exc:
         _finish(run_id, "failed", started=started,
                 error=f"The model service returned an error ({exc.status_code}). Try again.")
@@ -293,6 +293,14 @@ def execute_run(run_id: UUID, client: Any = None) -> None:
     except anthropic.AnthropicError as exc:
         logger.exception("Research run %s could not call the model", run_id)
         _finish(run_id, "failed", started=started, error=f"Model setup failed: {str(exc)[:300]}")
+    except TypeError as exc:
+        # The SDK raises TypeError when it finds no API key, token, or profile at all.
+        if "authentication method" not in str(exc):
+            logger.exception("Research run %s failed", run_id)
+            _finish(run_id, "failed", started=started,
+                    error="The research run failed unexpectedly. Start a new run.")
+            return
+        _finish(run_id, "failed", started=started, error=MISSING_CREDENTIALS)
     except Exception:
         logger.exception("Research run %s failed", run_id)
         _finish(run_id, "failed", started=started,
