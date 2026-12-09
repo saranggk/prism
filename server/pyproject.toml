@@ -5,6 +5,7 @@ description = "Local video research backend"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "alembic>=1.16,<2",
+    "anthropic>=1,<2",
     "fastapi>=0.115,<1",
     "faster-whisper>=1.2,<2",
     "langdetect>=1.0.9,<2",

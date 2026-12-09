@@ -16,6 +16,8 @@ from pgvector.psycopg import register_vector
 from prism.config import get_settings
 from prism.jobs import ENTRYPOINT, connect
 from prism.media import extract_frames, probe
+from prism.research import ENTRYPOINT as RESEARCH_ENTRYPOINT
+from prism.research import execute_run, reconcile_interrupted_runs
 from prism.transcripts import (
     EMBEDDING_REVISION,
     PASSAGE_VERSION,
@@ -410,6 +412,7 @@ def index_visual(video_id: UUID) -> None:
 async def run_worker() -> None:
     await asyncio.to_thread(reconcile_failed_jobs)
     await asyncio.to_thread(queue_visual_backfill)
+    await asyncio.to_thread(reconcile_interrupted_runs)
     url = get_settings().database_url.replace("postgresql+psycopg://", "postgresql://", 1)
     async with await psycopg.AsyncConnection.connect(url, autocommit=True) as connection:
         queue = PgQueuer.from_psycopg_connection(connection)
@@ -426,9 +429,15 @@ async def run_worker() -> None:
                 raise ValueError("Visual job has no ID")
             await asyncio.to_thread(index_visual, UUID(job.payload.decode("utf-8")))
 
-        # PgQueuer reserves capacity for heartbeats; the entrypoint limit keeps
-        # actual video processing at one job at a time.
-        await queue.run(batch_size=1, max_concurrent_tasks=2)
+        @queue.entrypoint(RESEARCH_ENTRYPOINT, concurrency_limit=1, on_failure="hold")
+        async def handle_research(job: Job) -> None:
+            if job.payload is None:
+                raise ValueError("Research job has no ID")
+            await asyncio.to_thread(execute_run, UUID(job.payload.decode("utf-8")))
+
+        # PgQueuer reserves capacity for heartbeats; each entrypoint limit keeps
+        # video processing, visual indexing, and research at one job at a time.
+        await queue.run(batch_size=1, max_concurrent_tasks=3)
 
 
 def main() -> None:

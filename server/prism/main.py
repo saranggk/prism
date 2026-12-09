@@ -13,6 +13,7 @@ from prism.config import get_settings
 from prism.db import engine
 from prism.evidence import router as evidence_router
 from prism.playback import router as playback_router
+from prism.research import router as research_router
 from prism.search import router as search_router
 from prism.uploads import UploadGuard, reconcile_uploads
 from prism.uploads import router as uploads_router
@@ -41,6 +42,7 @@ app.include_router(visual_queries_router)
 app.include_router(playback_router)
 app.include_router(collections_router)
 app.include_router(evidence_router)
+app.include_router(research_router)
 
 
 class Health(BaseModel):

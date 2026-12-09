@@ -103,3 +103,59 @@ export type EvidenceWindow = {
   segments: Array<EvidenceSegment>;
   frames: Array<EvidenceFrame>;
 };
+
+export type RunStep = {
+  kind: "search" | "inspect" | "check";
+  label: string;
+  detail: string;
+};
+
+export type DraftSource = {
+  kind: "segment" | "frame";
+  ordinal: number;
+  start_seconds: number;
+  end_seconds: number;
+  text: string | null;
+  frame_url: string | null;
+};
+
+export type DraftItem = {
+  video_id: string;
+  video_title: string;
+  start_seconds: number;
+  end_seconds: number;
+  reason: string;
+  evidence: Array<"frame" | "transcript">;
+  sources: Array<DraftSource>;
+  playback_url: string;
+};
+
+export type RunUsage = {
+  model_turns?: number;
+  searches?: number;
+  inspections?: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_read_input_tokens?: number;
+  cache_creation_input_tokens?: number;
+  estimated_cost_usd?: number | null;
+  rejected_items?: number;
+  models?: Array<string>;
+  duration_seconds?: number | null;
+};
+
+export type ResearchRun = {
+  id: string;
+  question: string;
+  video_ids: Array<string>;
+  status: "queued" | "running" | "completed" | "insufficient_evidence" | "failed" | "cancelled";
+  model: string;
+  steps: Array<RunStep>;
+  summary: string | null;
+  items: Array<DraftItem>;
+  usage: RunUsage;
+  error: string | null;
+  collection_id: string | null;
+  created_at: string;
+  updated_at: string;
+};

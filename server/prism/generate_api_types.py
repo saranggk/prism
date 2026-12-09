@@ -17,6 +17,11 @@ NAMES = (
     "EvidenceSegment",
     "EvidenceFrame",
     "EvidenceWindow",
+    "RunStep",
+    "DraftSource",
+    "DraftItem",
+    "RunUsage",
+    "ResearchRun",
 )
 
 

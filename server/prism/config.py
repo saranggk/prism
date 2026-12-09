@@ -20,6 +20,8 @@ class Settings(BaseSettings):
         0.25  # Calibrated on silent-demo development questions.
     )
     image_similarity_cutoff: float = 0.65  # Provisional; calibrate on image-query development data.
+    agent_model: str = "claude-sonnet-5-5"
+    agent_effort: str = "medium"
 
     @property
     def storage_path(self) -> Path:
