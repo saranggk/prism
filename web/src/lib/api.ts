@@ -131,3 +131,21 @@ export function uploadVideo(file: File, onProgress: (loaded: number, total: numb
   });
   return { promise, cancel: () => xhr.abort() };
 }
+
+export type { DraftItem, DraftSource, ResearchRun, RunStep, RunUsage } from "@/lib/api-types";
+
+export function startResearch(question: string, videoIds: string[]): Promise<import("@/lib/api-types").ResearchRun> {
+  return request(`/research-runs`, { method: "POST", headers: writeHeaders, body: JSON.stringify({ question, video_ids: videoIds }) });
+}
+
+export function getResearch(id: string, signal?: AbortSignal): Promise<import("@/lib/api-types").ResearchRun> {
+  return request(`/research-runs/${encodeURIComponent(id)}`, { signal });
+}
+
+export function cancelResearch(id: string): Promise<import("@/lib/api-types").ResearchRun> {
+  return request(`/research-runs/${encodeURIComponent(id)}/cancel`, { method: "POST", headers: { "X-Prism-Request": "1" } });
+}
+
+export function saveResearchDraft(id: string, title: string, items: RangeDraft[]): Promise<Collection> {
+  return request<Collection>(`/research-runs/${encodeURIComponent(id)}/collection`, { method: "POST", headers: writeHeaders, body: JSON.stringify({ title, items }) });
+}

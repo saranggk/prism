@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { listVideos, retryVideo, retryVisual, uploadVideo, type SearchResult, type Video } from "@/lib/api";
 import { SearchResults } from "@/components/search-results";
 import { CollectionWorkspace } from "@/components/collection-workspace";
+import { ResearchPanel } from "@/components/research-panel";
 import { formatTime } from "@/components/video-player";
 
 const MAX_BYTES = 500 * 1024 * 1024;
@@ -26,6 +27,7 @@ export function VideoLibrary() {
   const [transfer, setTransfer] = useState<number | null>(null);
   const [retrying, setRetrying] = useState<string | null>(null);
   const [pendingMoment, setPendingMoment] = useState<SearchResult | null>(null);
+  const [collectionsVersion, setCollectionsVersion] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<(() => void) | null>(null);
 
@@ -155,7 +157,8 @@ export function VideoLibrary() {
       {listError && videos.length > 0 && <p className="inline-error" role="alert">{listError} <button type="button" onClick={() => { void refresh(); }}>Try again</button></p>}
     </section>
     <SearchResults videos={videos} onSaveMoment={(result) => setPendingMoment({ ...result })} />
-    <CollectionWorkspace videos={videos.filter((video) => video.status === "ready")} pendingMoment={pendingMoment} onPendingSaved={() => setPendingMoment(null)} />
+    <ResearchPanel videos={videos.filter((video) => video.status === "ready")} onSaved={() => setCollectionsVersion((value) => value + 1)} />
+    <CollectionWorkspace key={collectionsVersion} videos={videos.filter((video) => video.status === "ready")} pendingMoment={pendingMoment} onPendingSaved={() => setPendingMoment(null)} />
     </>
   );
 }

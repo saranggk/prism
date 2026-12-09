@@ -237,3 +237,29 @@ button:disabled { opacity: .65; cursor: wait; }
   .evidence-inspector-heading { flex-direction: column; }
   .evidence-columns { grid-template-columns: 1fr; }
 }
+.research { margin-top: 26px; padding: 36px; background: #fff; border: 1px solid #e1e4eb; border-radius: 15px; box-shadow: 0 4px 18px #27324e04; }
+.research-run { margin-top: 28px; padding-top: 24px; border-top: 1px solid #e7e9ee; }
+.research-run-heading { display: flex; justify-content: space-between; align-items: start; gap: 20px; }
+.research-run-heading .eyebrow { margin-bottom: 7px; }
+.research-run-heading h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.research-run-heading button { flex-shrink: 0; padding: 8px 12px; }
+.research-status, .research-hint, .research-usage { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.research-steps { margin: 16px 0 0; padding-left: 20px; font-size: 12px; line-height: 1.8; color: #424b5e; }
+.research-steps strong { font-weight: 600; }
+.research-steps span { color: var(--muted); }
+.research-empty { margin-top: 18px; padding: 18px; border: 1px solid #e2e5ed; border-radius: 9px; background: #f8f9fd; }
+.research-empty h4 { margin: 0 0 8px; font-size: 14px; }
+.research-empty p { margin: 6px 0 0; color: #515d71; font-size: 12px; line-height: 1.6; }
+.research-summary { margin: 18px 0 0; font-size: 14px; line-height: 1.6; }
+.research-sources { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.research-sources li { flex: 1 1 260px; max-width: 420px; }
+.research-sources p { margin: 0; padding: 10px 12px; border-left: 3px solid #929bd1; background: #f8f9fd; font-size: 12px; line-height: 1.5; }
+.research-sources p span { display: block; margin-bottom: 4px; color: #4e5ba9; font-size: 11px; font-weight: 600; }
+.research-sources figure { margin: 0; max-width: 220px; }
+.research-sources img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #e5e9f2; }
+.research-sources figcaption { margin-top: 5px; color: #4e5ba9; font-size: 11px; font-weight: 600; }
+.research-draft .collection-create { margin-top: 18px; }
+@media (max-width: 600px) {
+  .research { padding: 23px; }
+  .research-run-heading { flex-direction: column; }
+}

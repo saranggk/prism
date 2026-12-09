@@ -10,7 +10,7 @@ import {
 import { formatTime, VideoPlayer } from "@/components/video-player";
 import { EvidenceInspector } from "@/components/evidence-inspector";
 
-function editTime(seconds: number): string {
+export function editTime(seconds: number): string {
   const rounded = Math.round(seconds * 1000) / 1000;
   const minutes = Math.floor(rounded / 60);
   const remaining = rounded - minutes * 60;
@@ -18,7 +18,7 @@ function editTime(seconds: number): string {
   return `${minutes}:${value.padStart(2, "0")}`;
 }
 
-function parseTime(value: string): number | null {
+export function parseTime(value: string): number | null {
   const match = /^(\d+):([0-5]?\d(?:\.\d{1,3})?)$/.exec(value.trim());
   if (!match) return null;
   return Number(match[1]) * 60 + Number(match[2]);
