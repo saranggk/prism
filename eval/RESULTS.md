@@ -222,7 +222,7 @@ uv run python ../eval/frame_clip.py held_out --api-origin http://127.0.0.1:8000
 
 The script saves raw results under ignored `data/eval/` and deletes generated query files after each run. The current held-out examples have been inspected and need replacement before further tuning.
 
-## Research agent comparison (2026-12-08)
+## Research agent comparison (2026-12-10)
 
 [eval/agent-queries.json](agent-queries.json) holds eight new questions, four
 development and four held-out. Each split has three answerable questions and
@@ -232,43 +232,62 @@ each question: transcript-only, visual-only, and combined search return their
 top five results, and the agent returns its validated draft (at most five
 moments).
 
-**Agent results are not measured yet.** No Anthropic credentials were
-available on the measurement machine, so the agent row below is empty. Do not
-read a result into it. The search modes were measured on an Apple M2 with
-16 GB RAM, with the models already loaded, one request per question.
+All four systems were measured together on 2026-12-10 on an Apple M2 with
+16 GB RAM, with the models already loaded, one request per question. The agent
+used Claude Sonnet 5.5 at medium effort. Each search-mode latency is a single
+API request; each agent latency is a full run (queue, model turns, tool calls,
+and validation). Costs are estimates from the token counts the API reported,
+at published Sonnet 5.5 prices.
 
 | Development (3 answerable, 1 unanswerable) | Transcript | Visual | Combined | Agent |
 | --- | ---: | ---: | ---: | ---: |
-| Answer in returned results | 3/3 | 0/3 | 3/3 | not run |
-| Returned moments matching no label | 12/15 | 15/15 | 12/15 | not run |
-| Returned something for the unanswerable question | 1/1 | 1/1 | 1/1 | not run |
-| Mean start error, first same-video result | 10.8 s | 380.9 s | 10.8 s | not run |
-| Mean interval overlap (IoU), first same-video result | 0.491 | 0.000 | 0.491 | not run |
-| Median latency | 30 ms | 46 ms | 58 ms | not run |
+| Answer in returned results | 3/3 | 0/3 | 3/3 | 2/3 |
+| Returned moments matching no label | 12/15 | 15/15 | 12/15 | 1/3 |
+| Returned something for the unanswerable question | 1/1 | 1/1 | 1/1 | 0/1 |
+| Mean start error, first same-video result | 10.8 s | 380.9 s | 10.8 s | 14.7 s |
+| Mean interval overlap (IoU), first same-video result | 0.491 | 0.000 | 0.491 | 0.560 |
+| Median latency | 74 ms | 72 ms | 64 ms | 11.3 s |
+| Estimated model cost, all 4 questions | — | — | — | $0.12 |
 
 | Held-out (3 answerable, 1 unanswerable) | Transcript | Visual | Combined | Agent |
 | --- | ---: | ---: | ---: | ---: |
-| Answer in returned results | 2/3 | 1/3 | 2/3 | not run |
-| Returned moments matching no label | 8/10 | 6/10 | 8/10 | not run |
-| Returned something for the unanswerable question | 0/1 | 0/1 | 0/1 | not run |
-| Mean start error, first same-video result | 45.3 s (2) | 37.4 s (2) | 45.3 s (2) | not run |
-| Mean interval overlap (IoU), first same-video result | 0.234 (2) | 0.007 (2) | 0.234 (2) | not run |
-| Median latency | 17 ms | 46 ms | 51 ms | not run |
+| Answer in returned results | 2/3 | 1/3 | 2/3 | 2/3 |
+| Returned moments matching no label | 8/10 | 6/10 | 8/10 | 1/3 |
+| Returned something for the unanswerable question | 0/1 | 0/1 | 0/1 | 0/1 |
+| Mean start error, first same-video result | 45.3 s (2) | 37.4 s (2) | 45.3 s (2) | 5.8 s (3) |
+| Mean interval overlap (IoU), first same-video result | 0.234 (2) | 0.007 (2) | 0.234 (2) | 0.462 (3) |
+| Median latency | 32 ms | 74 ms | 57 ms | 13.9 s |
+| Estimated model cost, all 4 questions | — | — | — | $0.10 |
 
-What the search-only rows show:
+A number in parentheses is how many questions had a same-video result to
+measure. Every agent run finished: 3 drafts and 1 insufficient-evidence result
+per split, with no failures or cancellations.
 
-- Transcript and combined search found the spoken answers but padded them with
-  unrelated moments: most returned moments match no labeled answer. That is
-  the gap the agent's inspect-then-cite step is meant to close.
-- No search mode found the held-out visual question ("blue send button beside
-  the message box", silent demo, 0–8 s). Visual search returned nothing above
-  its cutoff, and the video has no transcript.
-- These are eight questions over five videos, so each answer moves a rate by a
-  third. They show behavior on these cases only, not general accuracy.
+What these rows show:
 
-The held-out search results above were viewed after the agent code was
-written. The agent's prompt, limits, and validation have not been changed
-since, and must not be tuned against held-out cases.
+- **The agent returns far fewer wrong moments.** Search returns five results
+  every time, and most match no labeled answer. The agent returned one moment
+  per answerable question, and two of its six moments missed.
+- **The agent declined both unanswerable questions.** On the development
+  question (installing Tailwind CSS), all three search modes returned five
+  moments; the agent inspected the closest frames and reported that none
+  showed it.
+- **It found answers search missed, but not always where the label is.** On
+  the held-out visual question (blue send button, silent demo, labeled
+  0–8 s), no search mode returned anything. The agent cited a frame at 13–18 s
+  showing the button, which is scored as a miss because it is outside the
+  labeled range. On the development TCP question it cited a related
+  explanation 38 s after the labeled range, also scored as a miss. Labels
+  were not changed after seeing these results.
+- **The agent costs time and money that search does not:** about 11–14 s and
+  roughly $0.03 per question, against well under 0.1 s and no model cost.
+- These are eight questions over five videos, so each answer moves a rate by
+  a third. They show behavior on these cases only, not general accuracy.
+
+The held-out search results were viewed after the agent code was written, and
+the held-out agent results above were viewed after this run. The agent's
+prompt, limits, and validation were not changed between writing and
+measuring, and must not be tuned against held-out cases.
 
 ### Reproduce
 

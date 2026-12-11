@@ -4,7 +4,7 @@ Find the moment you need in a video library.
 
 Prism is a local-first video research project. Upload a short tutorial or product demo, prepare timestamped transcripts and representative frames, then search and play a matching moment.
 
-**Status:** the local upload → process → combined search → timestamp playback slice works. Image and short clip queries can find visually similar sampled frames in ready videos. You can save, edit, and order timestamp ranges in manual collections, then inspect nearby source transcript segments and sampled frames. A research agent can search chosen videos, inspect the original transcript and frames, and draft up to five sourced moments for you to edit and save. It has passed tests with a scripted model; real-model runs and its evaluation are still pending. Matches remain provisional. [Real-media evaluation](eval/RESULTS.md) reports measured successes and misses.
+**Status:** the local upload → process → combined search → timestamp playback slice works. Image and short clip queries can find visually similar sampled frames in ready videos. You can save, edit, and order timestamp ranges in manual collections, then inspect nearby source transcript segments and sampled frames. A research agent can search chosen videos, inspect the original transcript and frames, and draft up to five sourced moments for you to edit and save. On eight labeled questions it returned far fewer unrelated moments than plain search and declined both unanswerable questions, at about 12 s and $0.03 per question. Matches remain provisional. [Real-media evaluation](eval/RESULTS.md) reports measured successes and misses.
 
 ## Stack
 
