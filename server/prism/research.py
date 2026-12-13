@@ -136,6 +136,24 @@ def _get(db, run_id: UUID, *, lock: bool = False) -> dict[str, Any]:
     return row
 
 
+def _claim_demo_run(db, daily_limit: int) -> None:
+    """Refuse a run once the hosted demo has used today's (UTC) runs.
+
+    The transaction-scoped lock serializes concurrent starts, so the count cannot be
+    read twice before either new run is inserted.
+    """
+    db.execute("SELECT pg_advisory_xact_lock(hashtext('prism-demo-research-runs'))")
+    started_today = db.execute(
+        "SELECT count(*) AS started FROM research_runs "
+        "WHERE created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"
+    ).fetchone()["started"]
+    if started_today >= daily_limit:
+        raise HTTPException(
+            status_code=429,
+            detail="Today's demo research runs are used up. Please try again tomorrow.",
+        )
+
+
 @router.post("/research-runs", response_model=ResearchRun, status_code=201)
 def start_run(value: NewRun) -> ResearchRun:
     question = " ".join(value.question.split())
@@ -146,10 +164,13 @@ def start_run(value: NewRun) -> ResearchRun:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     run_id = uuid4()
+    settings = get_settings()
     with connect() as db, db.transaction():
+        if settings.demo_mode:
+            _claim_demo_run(db, settings.demo_daily_research_runs)
         db.execute(
             "INSERT INTO research_runs (id, question, video_ids, model) VALUES (%s, %s, %s, %s)",
-            (run_id, question, scope.video_ids, get_settings().agent_model),
+            (run_id, question, scope.video_ids, settings.agent_model),
         )
         SyncQueries(SyncPsycopgDriver(db)).enqueue(ENTRYPOINT, str(run_id).encode())
         return _model(_get(db, run_id))

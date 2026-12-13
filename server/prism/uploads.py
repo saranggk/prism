@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 import psycopg
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile as StarletteUploadFile
 from starlette.responses import JSONResponse
@@ -32,6 +32,12 @@ MAX_FILE_BYTES = 500 * 1024 * 1024
 MAX_REQUEST_BYTES = 501 * 1024 * 1024
 MAX_VISUAL_REQUEST_BYTES = 61 * 1024 * 1024
 MAX_DURATION_SECONDS = 900
+
+
+def uploads_enabled() -> None:
+    """The hosted demo serves a fixed library; it accepts no new or reprocessed videos."""
+    if get_settings().demo_mode:
+        raise HTTPException(status_code=403, detail="Uploads are turned off in this demo.")
 
 
 class UploadGuard:
@@ -195,7 +201,9 @@ def _store(upload: UploadFile) -> Video:
             shutil.rmtree(temporary)
 
 
-@router.post("/videos", response_model=Video, status_code=201)
+@router.post(
+    "/videos", response_model=Video, status_code=201, dependencies=[Depends(uploads_enabled)]
+)
 async def upload_video(request: Request) -> Video:
     try:
         async with request.form(max_files=1, max_fields=0) as form:
@@ -221,12 +229,18 @@ def video(video_id: UUID) -> Video:
     return get_video(video_id)
 
 
-@router.post("/videos/{video_id}/retry", response_model=Video)
+@router.post(
+    "/videos/{video_id}/retry", response_model=Video, dependencies=[Depends(uploads_enabled)]
+)
 def retry(video_id: UUID) -> Video:
     return retry_video(video_id)
 
 
-@router.post("/videos/{video_id}/retry-visual", response_model=Video)
+@router.post(
+    "/videos/{video_id}/retry-visual",
+    response_model=Video,
+    dependencies=[Depends(uploads_enabled)],
+)
 def retry_visual_index(video_id: UUID) -> Video:
     return retry_visual(video_id)
 

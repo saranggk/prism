@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     image_similarity_cutoff: float = 0.65  # Provisional; calibrate on image-query development data.
     agent_model: str = "claude-sonnet-5-5"
     agent_effort: str = "medium"
+    demo_mode: bool = False  # Hosted demo: uploads off, research runs capped per UTC day.
+    demo_daily_research_runs: int = 10  # All visitors combined; about $0.03 per run.
 
     @property
     def storage_path(self) -> Path:
