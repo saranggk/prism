@@ -22,6 +22,7 @@ NAMES = (
     "DraftItem",
     "RunUsage",
     "ResearchRun",
+    "DemoSettings",
 )
 
 

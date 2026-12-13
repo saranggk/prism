@@ -7,6 +7,7 @@ import { SearchResults } from "@/components/search-results";
 import { CollectionWorkspace } from "@/components/collection-workspace";
 import { ResearchPanel } from "@/components/research-panel";
 import { formatTime } from "@/components/video-player";
+import { useDemoSettings } from "@/lib/use-demo-settings";
 
 const MAX_BYTES = 500 * 1024 * 1024;
 
@@ -28,6 +29,9 @@ export function VideoLibrary() {
   const [retrying, setRetrying] = useState<string | null>(null);
   const [pendingMoment, setPendingMoment] = useState<SearchResult | null>(null);
   const [collectionsVersion, setCollectionsVersion] = useState(0);
+  const demo = useDemoSettings();
+  // Wait for the settings so the hosted demo never flashes an upload form.
+  const canUpload = demo !== null && !demo.demo_mode;
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<(() => void) | null>(null);
 
@@ -106,7 +110,7 @@ export function VideoLibrary() {
         <span className="library-count">{videos.length} {videos.length === 1 ? "video" : "videos"}</span>
       </div>
 
-      <div className="upload-panel">
+      {canUpload && <div className="upload-panel">
         <div>
           <h3>Add a tutorial or demo</h3>
           <p>English MP4 · H.264 video · up to 15 minutes and 500 MiB</p>
@@ -116,7 +120,7 @@ export function VideoLibrary() {
             onChange={(event) => { void onFile(event.target.files?.[0]); }} />
           Choose video <span aria-hidden="true">↗</span>
         </label>
-      </div>
+      </div>}
       {uploading && (
         <div className="transfer" role="status" aria-live="polite">
           <div className="transfer-heading">
@@ -133,7 +137,7 @@ export function VideoLibrary() {
       <div className="library-list" aria-live="polite" aria-busy={loading}>
         {loading ? <p className="library-placeholder">Loading videos…</p> :
           listError && videos.length === 0 ? <p className="library-placeholder">Could not load videos. <button type="button" onClick={() => { void refresh(); }}>Try again</button></p> :
-          videos.length === 0 ? <p className="library-placeholder">Your library is empty. Add an MP4 to get started.</p> :
+          videos.length === 0 ? <p className="library-placeholder">{demo?.demo_mode ? "No sample videos are available right now." : "Your library is empty. Add an MP4 to get started."}</p> :
           videos.map((video) => (
             <article className="video-row" key={video.id}>
               <span className="video-icon" aria-hidden="true">▶</span>
@@ -145,10 +149,10 @@ export function VideoLibrary() {
               </div>
               <div className="video-state">
                 <span className={`video-badge video-badge-${video.status}`}><i aria-hidden="true" />{statusText(video)}</span>
-                {video.status === "failed" && <button type="button" disabled={retrying === video.id}
+                {canUpload && video.status === "failed" && <button type="button" disabled={retrying === video.id}
                   onClick={() => { void runRetry(video.id, retryVideo); }}>{retrying === video.id ? "Retrying…" : "Retry"}</button>}
                 {video.status === "ready" && <span className="visual-status">{video.visual_state === "ready" ? "Visual search ready" : video.visual_state === "failed" ? "Visual search failed" : video.visual_state === "indexing" ? "Indexing frames" : "Visual search queued"}</span>}
-                {video.status === "ready" && video.visual_state === "failed" && <button type="button" disabled={retrying === video.id}
+                {canUpload && video.status === "ready" && video.visual_state === "failed" && <button type="button" disabled={retrying === video.id}
                   onClick={() => { void runRetry(video.id, retryVisual); }}>{retrying === video.id ? "Retrying…" : "Retry visual search"}</button>}
               </div>
             </article>

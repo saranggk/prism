@@ -107,3 +107,19 @@ def test_local_use_has_no_research_cap(api, ready_video, monkeypatch):
     get_settings.cache_clear()
 
     assert [start_run(client, ready_video).status_code for _ in range(2)] == [201, 201]
+
+
+def test_api_reports_demo_settings_for_the_page(demo_api, ready_video):
+    client, _ = demo_api
+
+    assert client.get("/demo").json() == {
+        "demo_mode": True, "daily_research_runs": 10, "ready_videos": 1,
+    }
+
+
+def test_api_reports_local_use_without_a_cap(api, ready_video):
+    client, _ = api
+
+    assert client.get("/demo").json() == {
+        "demo_mode": False, "daily_research_runs": None, "ready_videos": 1,
+    }

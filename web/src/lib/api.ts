@@ -1,6 +1,6 @@
-import type { Collection, EvidenceWindow, SearchResponse, Video } from "@/lib/api-types";
+import type { Collection, DemoSettings, EvidenceWindow, SearchResponse, Video } from "@/lib/api-types";
 
-export type { Collection, CollectionItem, EvidenceWindow, SearchResult, SearchResponse, Video, VideoResult, VisualQueryResult, VisualQueryResponse } from "@/lib/api-types";
+export type { Collection, CollectionItem, DemoSettings, EvidenceWindow, SearchResult, SearchResponse, Video, VideoResult, VisualQueryResult, VisualQueryResponse } from "@/lib/api-types";
 
 const origin = process.env.NEXT_PUBLIC_API_ORIGIN ?? "http://127.0.0.1:8000";
 
@@ -20,6 +20,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const body: unknown = await response.json();
   if (!response.ok) throw new Error(message(body, `Request failed (${response.status}).`));
   return body as T;
+}
+
+const LOCAL_SETTINGS: DemoSettings = { demo_mode: false, daily_research_runs: null, ready_videos: 0 };
+
+/** The hosted demo's limits; any failure falls back to the full local app. */
+export async function getDemoSettings(): Promise<DemoSettings> {
+  try {
+    return await request<DemoSettings>("/demo");
+  } catch {
+    return LOCAL_SETTINGS;
+  }
 }
 
 export function listVideos(): Promise<Video[]> {

@@ -159,3 +159,9 @@ export type ResearchRun = {
   created_at: string;
   updated_at: string;
 };
+
+export type DemoSettings = {
+  demo_mode: boolean;
+  daily_research_runs: number | null;
+  ready_videos: number;
+};

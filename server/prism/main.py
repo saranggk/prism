@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from prism.collections import router as collections_router
 from prism.config import get_settings
 from prism.db import engine
+from prism.demo import router as demo_router
 from prism.evidence import router as evidence_router
 from prism.playback import router as playback_router
 from prism.research import router as research_router
@@ -43,6 +44,7 @@ app.include_router(playback_router)
 app.include_router(collections_router)
 app.include_router(evidence_router)
 app.include_router(research_router)
+app.include_router(demo_router)
 
 
 class Health(BaseModel):

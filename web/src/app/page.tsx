@@ -1,16 +1,18 @@
 import Link from "next/link";
 
+import { DemoBanner, EnvironmentBadge } from "@/components/demo-banner";
 import { VideoLibrary } from "@/components/video-library";
 
 export default function Home() {
   return (
     <main className="workspace">
+      <DemoBanner />
       <header className="masthead">
         <Link className="brand" href="/" aria-label="Prism home">
           <span className="brand-mark" aria-hidden="true">◭</span>
           prism<span className="brand-dot">.</span>
         </Link>
-        <span className="environment"><span aria-hidden="true" /> Local workspace</span>
+        <EnvironmentBadge />
       </header>
 
       <section className="intro" aria-labelledby="page-title">
