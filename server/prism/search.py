@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from prism.config import get_settings
 from prism.jobs import connect
 from prism.transcripts import load_embedder
-from prism.visual import MODEL_LOCK, embed_query
+from prism.visual import MODEL_LOCK, embed_query, load_visual_model
 from prism.visual import MODEL_REVISION as VISUAL_REVISION
 
 router = APIRouter()
@@ -47,6 +47,12 @@ STOPWORDS = {
 @lru_cache(maxsize=1)
 def _model():
     return load_embedder()
+
+
+def warm_models() -> None:
+    """Load the text and frame search models now instead of on the first search."""
+    _model()
+    load_visual_model()
 
 
 class SearchResult(BaseModel):

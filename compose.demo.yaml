@@ -1,0 +1,100 @@
+# Hosted read-only demo: database, API, worker, web app, and Caddy for HTTPS.
+# Run: docker compose -f compose.demo.yaml --env-file deploy/demo.env up -d --build
+# Separate project name, so it never touches the development database in compose.yaml.
+name: prism-demo
+
+x-backend: &backend
+  build: ./server
+  image: prism-server
+  restart: unless-stopped
+  volumes:
+    - data:/app/data
+  environment: &backend-env
+    PRISM_DATABASE_URL: postgresql+psycopg://prism:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/prism
+    PRISM_DEMO_MODE: "true"
+    PRISM_DEMO_DAILY_RESEARCH_RUNS: ${DEMO_DAILY_RESEARCH_RUNS:-10}
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: prism
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: prism
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prism -d prism"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      PRISM_FRONTEND_ORIGIN: ${WEB_ORIGIN:?set WEB_ORIGIN}
+      # The public API hostname, plus 127.0.0.1 for the container health check.
+      PRISM_ALLOWED_HOSTS: ${API_HOST:?set API_HOST},127.0.0.1
+      PRISM_PRELOAD_MODELS: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "prism.worker"]
+    environment:
+      <<: *backend-env
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_ORIGIN: ${API_ORIGIN:?set API_ORIGIN}
+    image: prism-web
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      WEB_ADDRESS: ${WEB_ADDRESS:?set WEB_ADDRESS}
+      API_ADDRESS: ${API_ADDRESS:?set API_ADDRESS}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
+volumes:
+  postgres:
+  data:
+  caddy_data:
+  caddy_config:

@@ -17,11 +17,22 @@ dependencies = [
     "python-multipart>=0.0.20,<1",
     "sentence-transformers>=5,<6",
     "sqlalchemy>=2.0,<3",
+    "torch>=2.14,<2.15",  # Listed directly so Linux can use the CPU-only build below.
     "uvicorn[standard]>=0.34,<1",
 ]
 
 [dependency-groups]
 dev = ["httpx>=0.28,<1", "pytest>=8,<10", "ruff>=0.11,<1"]
+
+[tool.uv.sources]
+# Servers have no GPU: on Linux, use PyTorch's CPU-only build instead of the
+# several-gigabyte CUDA stack PyPI ships. macOS keeps the PyPI build.
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

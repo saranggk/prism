@@ -229,3 +229,6 @@ out/
 .DS_Store
 playwright-report/
 test-results/
+
+# Demo deployment settings hold secrets; only the example is tracked.
+deploy/*.env

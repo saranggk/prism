@@ -1,0 +1,12 @@
+# Two sites: the web app and the API. Caddy gets and renews HTTPS certificates
+# automatically for real hostnames; an address starting with http:// stays plain
+# HTTP, which is how the demo runs on a laptop.
+{$WEB_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+{$API_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy api:8000
+}

@@ -16,6 +16,7 @@ from prism.evidence import router as evidence_router
 from prism.playback import router as playback_router
 from prism.research import router as research_router
 from prism.search import router as search_router
+from prism.search import warm_models
 from prism.uploads import UploadGuard, reconcile_uploads
 from prism.uploads import router as uploads_router
 from prism.visual_queries import router as visual_queries_router
@@ -24,12 +25,14 @@ from prism.visual_queries import router as visual_queries_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     reconcile_uploads()
+    if get_settings().preload_models:
+        warm_models()
     yield
     engine.dispose()
 
 
 app = FastAPI(title="Prism API", version="0.1.0", lifespan=lifespan)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=get_settings().allowed_host_list)
 app.add_middleware(UploadGuard)
 app.add_middleware(
     CORSMiddleware,

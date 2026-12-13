@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     agent_effort: str = "medium"
     demo_mode: bool = False  # Hosted demo: uploads off, research runs capped per UTC day.
     demo_daily_research_runs: int = 10  # All visitors combined; about $0.03 per run.
+    # Hostnames the API answers to, comma-separated; a hosted deploy adds its own.
+    allowed_hosts: str = "127.0.0.1,localhost,testserver"
+    preload_models: bool = False  # Load search models at startup so no visitor waits.
+
+    @property
+    def allowed_host_list(self) -> list[str]:
+        return [host.strip() for host in self.allowed_hosts.split(",") if host.strip()]
 
     @property
     def storage_path(self) -> Path:
