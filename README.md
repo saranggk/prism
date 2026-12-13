@@ -4,7 +4,32 @@ Find the moment you need in a video library.
 
 Prism is a local-first video research project. Upload a short tutorial or product demo, prepare timestamped transcripts and representative frames, then search and play a matching moment.
 
-**Status:** the local upload → process → combined search → timestamp playback slice works. Image and short clip queries can find visually similar sampled frames in ready videos. You can save, edit, and order timestamp ranges in manual collections, then inspect nearby source transcript segments and sampled frames. A research agent can search chosen videos, inspect the original transcript and frames, and draft up to five sourced moments for you to edit and save. On eight labeled questions it returned far fewer unrelated moments than plain search and declined both unanswerable questions, at about 12 s and $0.03 per question. Matches remain provisional. [Real-media evaluation](eval/RESULTS.md) reports measured successes and misses.
+## What works today
+
+Prism runs locally; a hosted demo is not available yet.
+
+- **Upload and processing:** MP4 uploads are processed in the background into timestamped transcripts and sampled frames, with visible progress and retryable failures.
+- **Search:** ask a question, or search with an image or a short clip, and play the matching moment from its timestamp.
+- **Collections:** save, edit, and order timestamp ranges, then inspect the nearby transcript and frames they came from.
+- **Research agent:** searches the videos you choose, inspects the source transcript and frames, and drafts up to five cited moments for you to review and save. On eight labeled questions it returned far fewer unrelated moments than plain search and declined both unanswerable questions, at about 12 s and $0.03 per question.
+
+Matches remain provisional. The [evaluation report](eval/RESULTS.md) lists measured successes and misses.
+
+## How it works
+
+```mermaid
+flowchart LR
+    B["Browser<br/>Next.js"] -->|"upload, search,<br/>play"| A["API<br/>FastAPI"]
+    A -->|"records, vector search,<br/>queue jobs"| D[("PostgreSQL<br/>pgvector + PgQueuer")]
+    W["Worker<br/>Python"] -->|"take jobs,<br/>save results"| D
+    A <--> F[("Local files<br/>videos, frames")]
+    W <--> F
+    W -->|"research runs only"| C["Claude API"]
+```
+
+- **The API** saves uploads, queues processing jobs, and answers searches by turning the query into a vector and comparing it with stored transcript and frame vectors.
+- **The worker** does the slow work: frame extraction with FFmpeg, captions or local transcription, embeddings, and research agent runs.
+- **Only research runs leave the machine.** They send the question, nearby transcript text, and a few sampled frames to Anthropic, never whole videos.
 
 ## Stack
 
@@ -14,7 +39,7 @@ Prism is a local-first video research project. Upload a short tutorial or produc
 - **PgQueuer:** durable background jobs in the same database.
 - **FFmpeg:** media validation and frame extraction.
 - **faster-whisper + MiniLM + CLIP:** pinned local transcription, transcript embeddings, and frame/text embeddings.
-- **Claude Sonnet 5.5 (Anthropic API):** the research agent. It is the only part that sends content off the machine.
+- **Claude Sonnet 5.5 (Anthropic API):** the research agent.
 
 PostgreSQL runs in Docker; the application runs directly on your machine. Videos and generated files stay in an ignored local data directory.
 
