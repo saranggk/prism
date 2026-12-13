@@ -24,7 +24,7 @@ flowchart LR
     W["Worker<br/>Python"] -->|"take jobs,<br/>save results"| D
     A <--> F[("Local files<br/>videos, frames")]
     W <--> F
-    W -->|"research runs only"| C["Claude API"]
+    C["Claude API"] <-->|"research runs only"| W
 ```
 
 - **The API** saves uploads, queues processing jobs, and answers searches by turning the query into a vector and comparing it with stored transcript and frame vectors.
